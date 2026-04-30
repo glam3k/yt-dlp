@@ -37,7 +37,7 @@ from .utils import (
     variadic,
     write_string,
 )
-from .version import CHANNEL, __version__
+from .version import CHANNEL, VARIANT, __version__
 
 
 def parseOpts(overrideArguments=None, ignore_config_files='if_override'):  # noqa: N803
@@ -165,9 +165,10 @@ class _YoutubeDLOptionParser(optparse.OptionParser):
     ALIAS_TRIGGER_LIMIT = 100
 
     def __init__(self):
+        version_string = __version__ if not VARIANT else f'{VARIANT}-{__version__}'
         super().__init__(
             prog='yt-dlp' if detect_variant() == 'source' else None,
-            version=__version__,
+            version=version_string,
             usage='%prog [OPTIONS] URL [URL...]',
             epilog='See full documentation at  https://github.com/yt-dlp/yt-dlp#readme',
             formatter=_YoutubeDLHelpFormatter(),

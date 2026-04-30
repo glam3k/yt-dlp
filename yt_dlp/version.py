@@ -4,12 +4,12 @@ __version__ = '2026.03.17'
 
 RELEASE_GIT_HEAD = '04d6974f502bbdfaed72c624344f262e30ad9708'
 
-VARIANT = None
+VARIANT = 'glam3k'
 
 UPDATE_HINT = None
 
 CHANNEL = 'stable'
 
-ORIGIN = 'yt-dlp/yt-dlp'
+ORIGIN = 'glam3k/yt-dlp'
 
 _pkg_version = '2026.03.17'
