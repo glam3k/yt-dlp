@@ -9,12 +9,14 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 
 import http.server
+import io
 import re
 import threading
 
 from test.helper import http_server_port, try_rm
 from yt_dlp import YoutubeDL
 from yt_dlp.downloader.http import HttpFD
+from yt_dlp.networking import Response
 from yt_dlp.utils._utils import _YDLLogger as FakeLogger
 
 TEST_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -99,6 +101,24 @@ class TestHttpFD(unittest.TestCase):
         self.download_all({
             'http_chunk_size': 1000,
         })
+
+    def test_download_proxy_assignment(self):
+        class RecordingYDL(YoutubeDL):
+            def __init__(self):
+                super().__init__({'download_proxy': 'http://127.0.0.1:8083'}, auto_init=False)
+                self.requests = []
+
+            def urlopen(self, req):
+                self.requests.append(req)
+                return Response(io.BytesIO(b'data'), req.url, {'Content-Length': '4'})
+
+        ydl = RecordingYDL()
+        downloader = HttpFD(ydl, ydl.params)
+        filename = 'testfile.mp4'
+        try_rm(filename)
+        self.assertTrue(downloader.real_download(filename, {'url': 'http://example.com/video'}))
+        self.assertEqual(ydl.requests[0].proxies, {'all': 'http://127.0.0.1:8083'})
+        try_rm(filename)
 
 
 if __name__ == '__main__':

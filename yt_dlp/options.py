@@ -611,6 +611,18 @@ def create_parser():
             'Use the specified HTTP/HTTPS/SOCKS proxy. To enable SOCKS proxy, specify a proper scheme, '
             'e.g. socks5://user:pass@127.0.0.1:1080/. Pass in an empty string (--proxy "") for direct connection'))
     network.add_option(
+        '--extractor-proxy', dest='extractor_proxy',
+        default=None, metavar='URL',
+        help=(
+            'Use this proxy for webpage/API/metadata extraction requests only. '
+            'Ignored when --proxy is set. Pass in an empty string (--extractor-proxy "") for direct connection'))
+    network.add_option(
+        '--download-proxy', dest='download_proxy',
+        default=None, metavar='URL',
+        help=(
+            'Use this proxy for media download requests only. '
+            'Ignored when --proxy is set. Pass in an empty string (--download-proxy "") for direct connection'))
+    network.add_option(
         '--socket-timeout',
         dest='socket_timeout', type=float, default=None, metavar='SECONDS',
         help='Time to wait before giving up, in seconds')

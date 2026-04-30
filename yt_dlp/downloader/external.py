@@ -39,6 +39,9 @@ class ExternalFD(FragmentFD):
     SUPPORTED_FEATURES = ()
     _CAPTURE_STDERR = True
 
+    def _downloader_proxy(self):
+        return self.params.get('proxy') if self.params.get('proxy') is not None else self.params.get('download_proxy')
+
     def real_download(self, filename, info_dict):
         self.report_destination(filename)
         tmpfilename = self.temp_name(filename)
@@ -216,7 +219,8 @@ class CurlFD(ExternalFD):
             cmd += retry
         cmd += self._option('--max-filesize', 'max_filesize')
         cmd += self._option('--interface', 'source_address')
-        cmd += self._option('--proxy', 'proxy')
+        if (proxy := self._downloader_proxy()) is not None:
+            cmd += ['--proxy', proxy]
         cmd += self._valueless_option('--insecure', 'nocheckcertificate')
         cmd += self._configuration_args()
         cmd += ['--', info_dict['url']]
@@ -256,7 +260,7 @@ class WgetFD(ExternalFD):
                 retry[1] = '0'
             cmd += retry
         cmd += self._option('--bind-address', 'source_address')
-        proxy = self.params.get('proxy')
+        proxy = self._downloader_proxy()
         if proxy:
             for var in ('http_proxy', 'https_proxy'):
                 cmd += ['--execute', f'{var}={proxy}']
@@ -308,7 +312,8 @@ class Aria2cFD(ExternalFD):
                 cmd += ['--header', f'{key}: {val}']
         cmd += self._option('--max-overall-download-limit', 'ratelimit')
         cmd += self._option('--interface', 'source_address')
-        cmd += self._option('--all-proxy', 'proxy')
+        if (proxy := self._downloader_proxy()) is not None:
+            cmd += ['--all-proxy', proxy]
         cmd += self._bool_option('--check-certificate', 'nocheckcertificate', 'false', 'true', '=')
         cmd += self._bool_option('--remote-time', 'updatetime', 'true', 'false', '=')
         cmd += self._bool_option('--show-console-readout', 'noprogress', 'false', 'true', '=')
@@ -491,7 +496,7 @@ class FFmpegFD(ExternalFD):
             args += ['-hide_banner']
 
         env = None
-        proxy = self.params.get('proxy')
+        proxy = self._downloader_proxy()
         if proxy:
             if not re.match(r'[\da-zA-Z]+://', proxy):
                 proxy = f'http://{proxy}'

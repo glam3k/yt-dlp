@@ -8,6 +8,7 @@ from unittest.mock import MagicMock
 import pytest
 
 from yt_dlp.networking.common import Features, DEFAULT_TIMEOUT
+from yt_dlp.extractor.common import InfoExtractor
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -1693,6 +1694,38 @@ class TestYoutubeDLNetworking:
         monkeypatch.setenv('HTTP_PROXY', 'http://127.0.0.1:8081')
         with FakeYDL({'proxy': proxy}) as ydl:
             assert ydl.proxies == expected
+
+    def test_split_proxy_maps(self, monkeypatch):
+        monkeypatch.setenv('HTTP_PROXY', 'http://127.0.0.1:8081')
+        with FakeYDL({
+            'extractor_proxy': 'http://127.0.0.1:8082',
+            'download_proxy': '',
+        }) as ydl:
+            assert ydl.proxies == {'http': 'http://127.0.0.1:8081', 'https': 'http://127.0.0.1:8081'}
+            assert ydl.extractor_proxies == {'all': 'http://127.0.0.1:8082'}
+            assert ydl.download_proxies == {'all': '__noproxy__'}
+
+        with FakeYDL({
+            'proxy': 'http://127.0.0.1:8089',
+            'extractor_proxy': 'http://127.0.0.1:8082',
+            'download_proxy': '',
+        }) as ydl:
+            assert ydl.proxies == {'all': 'http://127.0.0.1:8089'}
+            assert ydl.extractor_proxies == {'all': 'http://127.0.0.1:8089'}
+            assert ydl.download_proxies == {'all': 'http://127.0.0.1:8089'}
+
+    def test_extractor_proxy_assignment(self):
+        class DummyIE(InfoExtractor):
+            def _real_extract(self, url):
+                raise NotImplementedError
+
+        with FakeYDL({'extractor_proxy': 'http://127.0.0.1:8082'}) as ydl:
+            ie = DummyIE(ydl)
+            req = ie._create_request('http://example.com')
+            assert req.proxies == {'all': 'http://127.0.0.1:8082'}
+
+            req = ie._create_request(Request('http://example.com', proxies={'all': 'http://127.0.0.1:8083'}))
+            assert req.proxies == {'all': 'http://127.0.0.1:8083'}
 
     def test_compat_request(self):
         with FakeRHYDL() as ydl:

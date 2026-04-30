@@ -859,6 +859,8 @@ class InfoExtractor:
         elif not isinstance(url_or_request, Request):
             url_or_request = Request(url_or_request)
 
+        if not url_or_request.proxies:
+            url_or_request.proxies = self._downloader.extractor_proxies
         url_or_request.update(data=data, headers=headers, query=query, extensions=extensions)
         return url_or_request
 

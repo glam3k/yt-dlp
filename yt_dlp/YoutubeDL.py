@@ -363,6 +363,8 @@ class YoutubeDL:
     enable_file_urls:  Enable file:// URLs. This is disabled by default for security reasons.
     http_headers:      A dictionary of custom headers to be used for all requests
     proxy:             URL of the proxy server to use
+    extractor_proxy:   URL of the proxy server to use for extraction requests
+    download_proxy:    URL of the proxy server to use for media download requests
     geo_verification_proxy:  URL of the proxy to use for IP address verification
                        on geo-restricted sites.
     socket_timeout:    Time to wait for unresponsive hosts, in seconds
@@ -4162,17 +4164,36 @@ class YoutubeDL:
     @functools.cached_property
     def proxies(self):
         """Global proxy configuration"""
+        return self._get_proxy_map()
+
+    @functools.cached_property
+    def extractor_proxies(self):
+        """Proxy configuration for extractor/control-plane requests"""
+        return self._get_proxy_map('extractor_proxy')
+
+    @functools.cached_property
+    def download_proxies(self):
+        """Proxy configuration for downloader/data-plane requests"""
+        return self._get_proxy_map('download_proxy')
+
+    def _get_proxy_map(self, proxy_param=None):
         opts_proxy = self.params.get('proxy')
         if opts_proxy is not None:
-            if opts_proxy == '':
-                opts_proxy = '__noproxy__'
-            proxies = {'all': opts_proxy}
+            proxy = opts_proxy
+        elif proxy_param:
+            proxy = self.params.get(proxy_param)
         else:
-            proxies = urllib.request.getproxies()
-            # compat. Set HTTPS_PROXY to __noproxy__ to revert
-            if 'http' in proxies and 'https' not in proxies:
-                proxies['https'] = proxies['http']
+            proxy = None
 
+        if proxy is not None:
+            if proxy == '':
+                proxy = '__noproxy__'
+            return {'all': proxy}
+
+        proxies = urllib.request.getproxies()
+        # compat. Set HTTPS_PROXY to __noproxy__ to revert
+        if 'http' in proxies and 'https' not in proxies:
+            proxies['https'] = proxies['http']
         return proxies
 
     @functools.cached_property

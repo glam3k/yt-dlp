@@ -80,6 +80,17 @@ class TestWgetFD(unittest.TestCase):
             ydl.cookiejar.set_cookie(http.cookiejar.Cookie(**TEST_COOKIE))
             self.assertIn('--load-cookies', downloader._make_cmd('test', TEST_INFO))
 
+    def test_download_proxy(self):
+        with FakeYDL() as ydl:
+            downloader = WgetFD(ydl, {'download_proxy': 'http://127.0.0.1:8080'})
+            cmd = downloader._make_cmd('test', TEST_INFO)
+            self.assertIn('--execute', cmd)
+            self.assertIn('http_proxy=http://127.0.0.1:8080', cmd)
+
+            downloader = WgetFD(ydl, {'proxy': 'http://127.0.0.1:8081', 'download_proxy': 'http://127.0.0.1:8080'})
+            cmd = downloader._make_cmd('test', TEST_INFO)
+            self.assertIn('http_proxy=http://127.0.0.1:8081', cmd)
+
 
 class TestCurlFD(unittest.TestCase):
     def test_make_cmd(self):
@@ -90,6 +101,15 @@ class TestCurlFD(unittest.TestCase):
             ydl.cookiejar.set_cookie(http.cookiejar.Cookie(**TEST_COOKIE))
             self.assertIn('--cookie', downloader._make_cmd('test', TEST_INFO))
             self.assertIn('test=ytdlp', downloader._make_cmd('test', TEST_INFO))
+
+    def test_download_proxy(self):
+        with FakeYDL() as ydl:
+            downloader = CurlFD(ydl, {'download_proxy': 'http://127.0.0.1:8080'})
+            self.assertIn('--proxy', downloader._make_cmd('test', TEST_INFO))
+
+            downloader = CurlFD(ydl, {'proxy': 'http://127.0.0.1:8081', 'download_proxy': 'http://127.0.0.1:8080'})
+            cmd = downloader._make_cmd('test', TEST_INFO)
+            self.assertEqual(cmd[cmd.index('--proxy') + 1], 'http://127.0.0.1:8081')
 
 
 class TestAria2cFD(unittest.TestCase):
